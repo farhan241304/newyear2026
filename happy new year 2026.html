@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy New Year 2026</title>
+  <style>
+    :root {
+      --bg-1: #0d0f1a;
+      --bg-2: #0b1226;
+      --accent: #00e5ff;
+      --accent-2: #ff4d9d;
+      --glow: 0 0 12px rgba(0, 229, 255, 0.6), 0 0 24px rgba(0, 229, 255, 0.35);
+      --glow-2: 0 0 12px rgba(255, 77, 157, 0.6), 0 0 24px rgba(255, 77, 157, 0.35);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(circle at 50% 0%, var(--bg-2), var(--bg-1) 60%);
+      color: #e7f7ff;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .wrap {
+      position: relative;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 24px);
+    }
+
+    /* Canvas sits behind content */
+    #fireworks {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      display: grid;
+      gap: clamp(12px, 2.5vw, 20px);
+      padding: clamp(12px, 2.5vw, 28px);
+      border-radius: 16px;
+      backdrop-filter: blur(10px) saturate(120%);
+      background: linear-gradient(
+        180deg,
+        rgba(13, 15, 26, 0.35),
+        rgba(13, 15, 26, 0.15)
+      );
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+
+    .title {
+      font-size: clamp(28px, 6vw, 72px);
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      line-height: 1.05;
+      color: #c8fbff;
+      text-shadow: var(--glow);
+      animation: pulse 3s ease-in-out infinite;
+    }
+
+    .title .accent {
+      color: #ffd9ec;
+      text-shadow: var(--glow-2);
+    }
+
+    .subtitle {
+      font-size: clamp(16px, 3.5vw, 24px);
+      opacity: 0.9;
+    }
+
+    .countdown {
+      display: inline-grid;
+      grid-auto-flow: column;
+      gap: clamp(8px, 2vw, 16px);
+      align-items: end;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    .unit {
+      display: grid;
+      gap: 6px;
+      min-width: 64px;
+    }
+
+    .num {
+      font-size: clamp(22px, 6vw, 52px);
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(255,255,255,0.25);
+    }
+
+    .label {
+      font-size: clamp(12px, 2.5vw, 14px);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #a9c6d3;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #8fb6c6;
+      opacity: 0.8;
+    }
+
+    .cta {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #bdefff;
+      background: rgba(255,255,255,0.04);
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, border 0.2s ease;
+      user-select: none;
+    }
+    .cta:hover {
+      transform: translateY(-1px);
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(255,255,255,0.25);
+    }
+
+    @keyframes pulse {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
+      50% { filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.35)); }
+    }
+
+    /* Accessibility: prefers-reduced-motion */
+    @media (prefers-reduced-motion: reduce) {
+      .title { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <div class="content">
+      <div class="title">
+        Happy New Year <span class="accent">2026</span>
+      </div>
+
+      <div class="subtitle">Countdown to midnight (your local time)</div>
+
+      <div class="countdown" role="timer" aria-live="polite">
+        <div class="unit">
+          <div class="num" id="days">00</div>
+          <div class="label">Days</div>
+        </div>
+        <div class="unit">
+          <div class="num" id="hours">00</div>
+          <div class="label">Hours</div>
+        </div>
+        <div class="unit">
+          <div class="num" id="mins">00</div>
+          <div class="label">Minutes</div>
+        </div>
+        <div class="unit">
+          <div class="num" id="secs">00</div>
+          <div class="label">Seconds</div>
+        </div>
+      </div>
+
+      <div class="hint">Click or tap anywhere to launch extra fireworks.</div>
+      <div class="cta" id="togglePerf">Performance mode: On</div>
+    </div>
+  </div>
+
+  <script>
+    // -------- Countdown to local New Year --------
+    function nextNewYear() {
+      const now = new Date();
+      const targetYear = now.getFullYear() + (now.getMonth() === 11 && now.getDate() > 31 ? 1 : 0);
+      const target = new Date(targetYear, 0, 1, 0, 0, 0, 0); // Jan 1, 00:00 local
+      return target;
+    }
+
+    const daysEl = document.getElementById('days');
+    const hoursEl = document.getElementById('hours');
+    const minsEl = document.getElementById('mins');
+    const secsEl = document.getElementById('secs');
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function updateCountdown() {
+      const now = new Date();
+      const target = new Date(2026, 0, 1, 0, 0, 0, 0); // Jan 1, 2026 local
+      const diff = target - now;
+
+      if (diff <= 0) {
+        daysEl.textContent = '00';
+        hoursEl.textContent = '00';
+        minsEl.textContent = '00';
+        secsEl.textContent = '00';
+        return;
+      }
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / (1000 * 60)) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+
+      daysEl.textContent = pad(d);
+      hoursEl.textContent = pad(h);
+      minsEl.textContent = pad(m);
+      secsEl.textContent = pad(s);
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // -------- Fireworks Canvas --------
+    const canvas = document.getElementById('fireworks');
+    const ctx = canvas.getContext('2d');
+
+    let perfMode = true; // limits particles for mobile
+    const togglePerfBtn = document.getElementById('togglePerf');
+    togglePerfBtn.onclick = () => {
+      perfMode = !perfMode;
+      togglePerfBtn.textContent = `Performance mode: ${perfMode ? 'On' : 'Off'}`;
+    };
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(canvas.clientWidth * dpr);
+      canvas.height = Math.floor(canvas.clientHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const TAU = Math.PI * 2;
+    const GRAVITY = 0.08;
+    const FRICTION = 0.985;
+    const COLORS = [
+      '#00e5ff','#4df3ff','#8bfaff',
+      '#ff4d9d','#ff8cc0','#ffd9ec',
+      '#ffe07c','#ffb347','#ffd166'
+    ];
+
+    const sparks = [];
+    const rockets = [];
+
+    function rand(min, max) { return Math.random() * (max - min) + min; }
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    class Spark {
+      constructor(x, y, hue, speed, angle) {
+        this.x = x;
+        this.y = y;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.life = rand(0.8, 1.6);
+        this.age = 0;
+        this.color = hue;
+        this.size = rand(1, 2.5);
+        this.trail = [];
+        this.maxTrail = perfMode ? 6 : 12;
+      }
+      step(dt) {
+        this.age += dt;
+        this.trail.push({x:this.x, y:this.y});
+        if (this.trail.length > this.maxTrail) this.trail.shift();
+        this.vy += GRAVITY * dt * 60;
+        this.vx *= FRICTION;
+        this.vy *= FRICTION;
+        this.x += this.vx;
+        this.y += this.vy;
+        return this.age < this.life;
+      }
+      draw() {
+        // trail
+        for (let i = 0; i < this.trail.length - 1; i++) {
+          const p = this.trail[i], q = this.trail[i+1];
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = Math.max(1, this.size * (i / this.trail.length));
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+        }
+        // head
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    class Rocket {
+      constructor(x, targetY, color) {
+        this.x = x;
+        this.y = canvas.height + 10;
+        this.targetY = targetY;
+        this.vx = rand(-0.6, 0.6);
+        this.vy = rand(-7.5, -9.5);
+        this.color = color;
+        this.alive = true;
+        this.trail = [];
+      }
+      step(dt) {
+        if (!this.alive) return false;
+        this.trail.push({x:this.x, y:this.y});
+        if (this.trail.length > 18) this.trail.shift();
+        this.vy += GRAVITY * 0.4;
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.y <= this.targetY || this.vy >= -1) {
+          this.explode();
+          this.alive = false;
+        }
+        return this.alive;
+      }
+      explode() {
+        const count = perfMode ? rand(24, 45) : rand(45, 80);
+        const speed = perfMode ? rand(2.6, 3.8) : rand(3.2, 4.6);
+        for (let i = 0; i < count; i++) {
+          const angle = rand(0, TAU);
+          sparks.push(new Spark(this.x, this.y, pick(COLORS), speed, angle));
+        }
+      }
+      draw() {
+        // rocket trail
+        for (let i = 0; i < this.trail.length - 1; i++) {
+          const p = this.trail[i], q = this.trail[i+1];
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = Math.max(1, 2 * (i / this.trail.length));
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+        }
+        // rocket head
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2.5, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    function launchRandomRocket() {
+      const x = rand(40, canvas.width - 40);
+      const targetY = rand(canvas.height * 0.25, canvas.height * 0.45);
+      rockets.push(new Rocket(x, targetY, pick(COLORS)));
+    }
+
+    // Launch fireworks on click/tap
+    window.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left);
+      const y = (e.clientY - rect.top);
+      const r = new Rocket(x, Math.max(60, y - 80), pick(COLORS));
+      rockets.push(r);
+    });
+
+    // Auto-launch cadence
+    let lastLaunch = 0;
+    function cadence(now) {
+      if (now - lastLaunch > (perfMode ? 600 : 380)) {
+        launchRandomRocket();
+        lastLaunch = now;
+      }
+    }
+
+    // Main loop
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.033, (now - last) / 1000); // clamp dt for stability
+      last = now;
+
+      // fade canvas
+      ctx.fillStyle = 'rgba(13,15,26,0.25)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // update & draw
+      cadence(now);
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.step(dt);
+        r.draw();
+        if (!r.alive) rockets.splice(i, 1);
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        if (!s.step(dt)) sparks.splice(i, 1);
+        else s.draw();
+      }
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
